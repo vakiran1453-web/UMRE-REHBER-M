@@ -1,0 +1,313 @@
+
+name: Umre Rehberim APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.9'
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Create Android project
+        shell: bash
+        run: |
+          mkdir -p app/src/main/java/com/umrerehberim/app
+
+          cat > settings.gradle.kts <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "UmreRehberim"
+          include(":app")
+          EOF
+
+          cat > build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application") version "8.7.3" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+              id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
+          }
+          EOF
+
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          EOF
+
+          cat > app/build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+              id("org.jetbrains.kotlin.plugin.compose")
+          }
+
+          android {
+              namespace = "com.umrerehberim.app"
+              compileSdk = 35
+
+              defaultConfig {
+                  applicationId = "com.umrerehberim.app"
+                  minSdk = 23
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+          }
+
+          dependencies {
+              implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+              implementation("androidx.activity:activity-compose:1.10.0")
+              implementation("androidx.compose.ui:ui")
+              implementation("androidx.compose.ui:ui-tooling-preview")
+              implementation("androidx.compose.material3:material3")
+              debugImplementation("androidx.compose.ui:ui-tooling")
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar"
+                  android:label="Umre Rehberim"
+                  android:allowBackup="true"
+                  android:supportsRtl="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/umrerehberim/app/MainActivity.kt <<'EOF'
+          package com.umrerehberim.app
+
+          import android.os.Bundle
+          import androidx.activity.ComponentActivity
+          import androidx.activity.compose.setContent
+          import androidx.compose.foundation.clickable
+          import androidx.compose.foundation.layout.*
+          import androidx.compose.foundation.lazy.LazyColumn
+          import androidx.compose.foundation.lazy.items
+          import androidx.compose.foundation.shape.RoundedCornerShape
+          import androidx.compose.material3.*
+          import androidx.compose.runtime.*
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.unit.dp
+          import androidx.compose.ui.text.font.FontWeight
+
+          data class Guide(
+              val title: String,
+              val category: String,
+              val content: String
+          )
+
+          class MainActivity : ComponentActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContent {
+                      MaterialTheme {
+                          UmreApp()
+                      }
+                  }
+              }
+          }
+
+          val guides = listOf(
+              Guide("İhram Nedir?", "İhram",
+                  "İhram, hac veya umre niyetiyle bazı helal davranışların belirli süreyle terk edilmesidir. İhram yalnızca kıyafetten ibaret değildir; niyet ve ihram hükümlerine girmeyi ifade eder."),
+
+              Guide("İhrama Nasıl Girilir?", "İhram",
+                  "Gerekli temizlik ve hazırlıklar yapılır. Erkekler izar ve rida denilen iki parçalı ihram örtüsünü giyer. Kadınlar normal, tesettüre uygun kıyafetleriyle ihrama girer. Umreye niyet edilir ve telbiye getirilir."),
+
+              Guide("İhramın Şartları", "İhram",
+                  "İhrama girişte niyet esastır. Hanefî mezhebinde telbiye veya telbiye yerine geçen bir zikir de ihrama giriş bakımından önemlidir. Mikât sınırını ihramsız geçme hükümlerine dikkat edilmelidir."),
+
+              Guide("Erkeklerin İhram Kıyafeti", "Kıyafet",
+                  "Erkekler dikişli normal elbise yerine izar ve rida kullanır. Başlarını örtmezler. Ayak giysisinin ayak bileği ve ayak üstü hükümlerine uygun olmasına dikkat ederler."),
+
+              Guide("Kadınların İhram Kıyafeti", "Kıyafet",
+                  "Kadınlar için özel bir ihram kıyafeti yoktur. Tesettüre uygun normal kıyafet giyebilirler. Yüzlerini örten peçe ve ellerine giyilen eldiven konusunda ihram yasaklarına dikkat etmelidirler."),
+
+              Guide("Koku Kullanmak", "Yasaklar",
+                  "İhramlı kişi bedenine veya elbisesine koku sürmekten kaçınır. Kasıtlı kullanımın hükmü, miktarına ve şartlarına göre değişebilir."),
+
+              Guide("Saç ve Tırnak Kesmek", "Yasaklar",
+                  "İhram süresince saç veya tırnak kesmek yasaktır. Unutarak, bilmeyerek veya zorunluluk nedeniyle yapılan işlemlerin hükümleri farklı olabilir."),
+
+              Guide("Tıraş Olmak", "Yasaklar",
+                  "İhramlı kişi saçını tıraş etmez veya kısaltmaz. Hastalık veya başka zorunluluk durumlarında özel hükümler bulunur."),
+
+              Guide("Cinsel Yakınlaşma", "Yasaklar",
+                  "İhram süresince cinsel ilişki ve cinsel içerikli davranışlardan kaçınılır. İhlalin zamanı ve niteliği sonucu etkileyebileceğinden kişiye özel fetva alınmalıdır."),
+
+              Guide("Avlanmak", "Yasaklar",
+                  "Kara avı yapmak ve ihram hükümlerine giren av hayvanlarını öldürmek yasaktır. Deniz avı konusunda farklı hükümler vardır."),
+
+              Guide("Kavga ve Kötü Söz", "Yasaklar",
+                  "İhramlı kişi tartışma, kavga, kötü söz ve günah davranışlardan özellikle uzak durmalıdır."),
+
+              Guide("İhram İhlali ve Kefaret", "Kefaret",
+                  "Her ihlalin cezası aynı değildir. İhlalin türü, süresi, miktarı, kasıt veya unutma durumu ve mezhep hükümleri değerlendirilir. Kesin fidye veya dem kararı için ehil bir din görevlisine danışılmalıdır."),
+
+              Guide("Umrede İhramdan Çıkış", "Umre",
+                  "Umre tavafı ve sa'yı tamamlandıktan sonra erkekler saçlarını tıraş eder veya kısaltır. Kadınlar saçlarının ucundan bir miktar keser. Bu işlemle ihramdan çıkılır.")
+          )
+
+          @Composable
+          fun UmreApp() {
+              var search by remember { mutableStateOf("") }
+              var selected by remember { mutableStateOf<Guide?>(null) }
+
+              val filtered = guides.filter {
+                  it.title.contains(search, true) ||
+                  it.category.contains(search, true) ||
+                  it.content.contains(search, true)
+              }
+
+              Scaffold(
+                  topBar = {
+                      TopAppBar(
+                          title = {
+                              Column {
+                                  Text("UMRE REHBERİM",
+                                      fontWeight = FontWeight.Bold)
+                                  Text("Çevrimdışı Umre Bilgi Rehberi",
+                                      style = MaterialTheme.typography.labelSmall)
+                              }
+                          }
+                      )
+                  }
+              ) { padding ->
+                  Column(
+                      Modifier
+                          .padding(padding)
+                          .fillMaxSize()
+                          .padding(16.dp)
+                  ) {
+                      if (selected == null) {
+                          Text(
+                              "Umre yolculuğunuza hoş geldiniz",
+                              style = MaterialTheme.typography.titleLarge,
+                              fontWeight = FontWeight.Bold
+                          )
+                          Spacer(Modifier.height(12.dp))
+
+                          OutlinedTextField(
+                              value = search,
+                              onValueChange = { search = it },
+                              label = { Text("Konu ara...") },
+                              modifier = Modifier.fillMaxWidth(),
+                              singleLine = true
+                          )
+
+                          Spacer(Modifier.height(12.dp))
+
+                          Text(
+                              "İhram, yasaklar ve umre hükümleri",
+                              style = MaterialTheme.typography.bodyMedium
+                          )
+
+                          Spacer(Modifier.height(8.dp))
+
+                          LazyColumn(
+                              verticalArrangement = Arrangement.spacedBy(8.dp)
+                          ) {
+                              items(filtered) { guide ->
+                                  Card(
+                                      modifier = Modifier
+                                          .fillMaxWidth()
+                                          .clickable { selected = guide },
+                                      shape = RoundedCornerShape(14.dp)
+                                  ) {
+                                      Column(Modifier.padding(16.dp)) {
+                                          Text(
+                                              guide.category,
+                                              color = MaterialTheme.colorScheme.primary,
+                                              style = MaterialTheme.typography.labelMedium
+                                          )
+                                          Spacer(Modifier.height(4.dp))
+                                          Text(
+                                              guide.title,
+                                              fontWeight = FontWeight.Bold,
+                                              style = MaterialTheme.typography.titleMedium
+                                          )
+                                      }
+                                  }
+                              }
+                          }
+                      } else {
+                          TextButton(onClick = { selected = null }) {
+                              Text("← Ana sayfaya dön")
+                          }
+
+                          Text(
+                              selected!!.title,
+                              style = MaterialTheme.typography.headlineSmall,
+                              fontWeight = FontWeight.Bold
+                          )
+                          Spacer(Modifier.height(16.dp))
+                          Text(
+                              selected!!.content,
+                              style = MaterialTheme.typography.bodyLarge
+                          )
+                          Spacer(Modifier.height(20.dp))
+                          Text(
+                              "Not: Bu bilgiler genel bilgilendirme amaçlıdır. " +
+                              "Özel durumlarda yetkili din görevlisine danışınız.",
+                              style = MaterialTheme.typography.bodySmall,
+                              color = MaterialTheme.colorScheme.secondary
+                          )
+                      }
+                  }
+              }
+          }
+          EOF
+
+      - name: Build APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: UmreRehberim-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
